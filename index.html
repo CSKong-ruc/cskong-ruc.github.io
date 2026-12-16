@@ -104,6 +104,10 @@
   #paimon img { display:block; width:100%; height:100%; object-fit:contain }
   #postcard { margin:0 0 10px; font:italic 15px/1.45 var(--serif); text-wrap:balance; color:var(--day) }
   #postcard:empty { display:none }
+  #postcard .line { display:block }
+  #postcard .line:lang(zh-CN) { font:14px/1.55 var(--sans) }
+  #postcard[data-character="paimon"] .line { word-break:keep-all; overflow-wrap:anywhere }
+  #postcard .line:lang(ja) { font:600 16px/1.5 "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", var(--serif) }
   #postcard .credit { display:block; margin-top:4px; font:11px/1.5 var(--sans); color:var(--light) }
   #postcard small { font:inherit }
   #postcard b { font-weight:600 }
@@ -113,13 +117,14 @@
   #postcard[data-character="saul"] { --day:#ad341d; --night:#ff927f; font:700 italic 15px/1.45 var(--sans) }
   #postcard[data-character="tyrion"] { --day:#85304b; --night:#efc579 }
   [data-theme="dark"] #postcard { color:var(--night) }
+  @media (max-width:410px) {
+    .aside { min-height:84px }
+    #postcard[data-character="tyrion"] .line { font-size:14px; line-height:1.4 }
+  }
   :lang(zh-CN) .bio { font:18px/1.95 var(--sans); letter-spacing:.018em }
   :lang(zh-CN) nav { font:14px var(--sans); letter-spacing:.02em }
   :lang(zh-CN) h2 { font:600 25px/1.6 var(--serif); letter-spacing:.01em }
   :lang(zh-CN) summary { font:16px/1.9 var(--sans) }
-  #postcard:lang(zh-CN) { font:14px/1.55 var(--sans) }
-  #postcard[data-character="tanjiro"]:lang(zh-CN), #postcard[data-character="tyrion"]:lang(zh-CN) { font:600 15px/1.5 var(--serif) }
-  #postcard[data-character="saul"]:lang(zh-CN) { font:700 14px/1.55 var(--sans) }
   :lang(zh-CN) .meta { font-family:var(--sans); font-size:14px }
   @media (max-width:1220px) {
     .aside { position:static; flex-direction:row-reverse; justify-content:flex-start; gap:13px; flex:1; min-width:0; max-width:305px }
@@ -256,8 +261,9 @@
   const postcard = document.querySelector('#postcard');
   const paimon = {
     id: 'paimon',
-    en: { name: 'Paimon', work: 'Genshin Impact', line: 'Next stop, Mondstadt!' },
-    zh: { name: '派蒙', work: '原神', line: '下一站，蒙德城！' }
+    line: '前面的区域，以后再来探索吧！', lineLang: 'zh-CN',
+    en: { name: 'Paimon', work: 'Genshin Impact' },
+    zh: { name: '派蒙', work: '原神' }
   };
   const favorites = [
     {
@@ -267,19 +273,22 @@
     },
     {
       id: 'tanjiro',
-      en: { name: 'Tanjiro', work: 'Demon Slayer', line: 'I smell wisteria.' },
-      zh: { name: '炭治郎', work: '鬼灭之刃', line: '我闻到了紫藤花香。' }
+      line: '義勇さん！', lineLang: 'ja',
+      en: { name: 'Tanjiro', work: 'Demon Slayer' },
+      zh: { name: '炭治郎', work: '鬼灭之刃' }
     },
     paimon,
     {
       id: 'saul',
-      en: { name: 'Saul', work: 'Better Call Saul', line: 'In trouble? Call Saul!' },
-      zh: { name: '索尔', work: '风骚律师', line: '有麻烦？打给索尔！' }
+      line: "It's all good, man.", lineLang: 'en',
+      en: { name: 'Saul', work: 'Better Call Saul' },
+      zh: { name: '索尔', work: '风骚律师' }
     },
     {
       id: 'tyrion',
-      en: { name: 'Tyrion', work: 'Game of Thrones', line: 'To good books and good wine.' },
-      zh: { name: '提利昂', work: '权力的游戏', line: '敬好书，也敬好酒。' }
+      line: 'A Lannister always pays his debts.', lineLang: 'en',
+      en: { name: 'Tyrion', work: 'Game of Thrones' },
+      zh: { name: '提利昂', work: '权力的游戏' }
     }
   ];
   let zh = false;
@@ -328,6 +337,10 @@
       postcard.replaceChildren();
       return;
     }
+    const quote = document.createElement('span');
+    quote.className = 'line';
+    quote.lang = entry.lineLang || document.documentElement.lang;
+    quote.textContent = entry.line || line;
     const credit = document.createElement('span');
     credit.className = 'credit';
     const character = document.createElement('b');
@@ -335,7 +348,7 @@
     const title = document.createElement('small');
     title.textContent = work;
     credit.append(character, ' · ', title);
-    postcard.replaceChildren(line, credit);
+    postcard.replaceChildren(quote, credit);
   }
   favoriteButton.addEventListener('click', () => {
     index = index === favorites.length - 1 ? -1 : index + 1;
