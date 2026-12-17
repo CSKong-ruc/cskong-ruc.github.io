@@ -207,7 +207,7 @@
   .threads.east { right:0; color:var(--east); transform:scaleX(-1);
     mask-image:linear-gradient(90deg,#000 64%, transparent 99%), linear-gradient(#000 60%, transparent 84%);
     mask-composite:intersect }
-  .threads.narrow { display:none }
+  .threads.narrow, .threads.guide { display:none }
   .threads path { fill:none; stroke:currentColor; stroke-width:.85 }
   .threads .orbit { stroke-width:1.05 }
   .threads .dot { fill:currentColor }
@@ -225,7 +225,12 @@
     .threads.narrow { display:block; width:100%; left:0; color:var(--west);
       mask-image:linear-gradient(to right,black, #0003 43%, #0002 65%, #000a 98%) }
   }
+  @media (max-width:1000px) and (prefers-reduced-motion:no-preference) {
+    .threads.guide { position:fixed; display:block; left:0; width:20px;
+      color:var(--west); opacity:0; mask-image:linear-gradient(transparent,#000 7% 93%,transparent) }
+  }
   @media (max-width:640px) { #ambient { height:182px } }
+  @media (max-width:365px) { .threads.guide { width:16px } }
   @media (forced-colors:active), print { #ambient { display:none } }
 </style>
 </head>
@@ -234,6 +239,7 @@
   <svg class="threads west" focusable="false"></svg>
   <svg class="threads east" focusable="false"></svg>
   <svg class="threads narrow" focusable="false"></svg>
+  <svg class="threads guide" focusable="false"></svg>
 </div>
 <nav aria-label="Sections">
   <a href="#about" data-zh="关于我">About</a>
@@ -496,95 +502,151 @@
   const root = document.querySelector('#ambient');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const sheets = new Map();
-  // Two boundary splines define each fan. Markers sit at fractions of arc length.
+  // Each mark specifies a strand, start fraction, radius and optional end fraction.
   const designs = {
     west: {
       box:[360,900], count:12,
       first:[34,-50, 315,76,258,182,112,260, -38,340,-102,411,-64,570, -32,704,275,752,308,965],
       last: [302,-50, 215,118,107,158,62,278, 4,432,210,491,132,662, 83,769,0,855,-108,965],
-      marks:[[2,.13,3.8],[9,.19,2],[6,.31,2.8],[11,.51,2.2],[10,.63,4.3],[4,.81,2.4],[1,.89,2]]
+      lift:.22,
+      marks:[[2,.13,3.8],[9,.19,2],[6,.31,2.8],[11,.51,2.2],[10,.63,4.3,.36],[4,.81,2.4],[1,.89,2]]
     },
     east: {
       box:[360,900], count:11,
       first:[-46,14, 6,185,249,204,179,354, 125,470,-32,428,-67,599],
       last: [-56,184, 193,168,87,335,99,403, 131,583,281,578,-65,737],
-      marks:[[1,.21,2.3],[7,.32,4.2],[4,.54,2.2],[0,.64,3.4],[8,.78,2.5]]
+      lift:.12,
+      marks:[[1,.21,2.3],[7,.32,4.2,.77],[4,.54,2.2],[0,.64,3.4],[8,.78,2.5]]
     },
     narrow: {
       box:[400,182], count:7,
       first:[-25,14, 85,136,201,27,286,89, 347,134,373,168,424,155],
       last: [-25,132, 88,79,131,58,250,71, 326,80,382,126,424,52],
       marks:[[2,.12,2.8],[5,.3,1.8],[4,.88,2.2]]
+    },
+    guide: {
+      box:[20,900], count:2,
+      first:[9,0, 26,205,-6,300,10,480, 23,626,2,761,10,900],
+      last: [14,0, -6,180,26,332,10,490, -3,620,22,768,11,900],
+      marks:[[0,.07,3,.93]]
     }
   };
   function paint(svg) {
     const w = svg.clientWidth, h = svg.clientHeight;
     if (!w || !h) { sheets.delete(svg); svg.replaceChildren(); return; }
     const key = svg.classList[1];
-    const {box,count,first,last,marks} = designs[key];
-    const create = (tag, attrs, parent = svg) => {
+    const {box,count,first,last,marks,lift=0} = designs[key];
+    const layer = document.createElementNS('http://www.w3.org/2000/svg','g');
+    svg.replaceChildren(layer);
+    const create = (tag, attrs, parent = layer) => {
       const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
       for (const [name,value] of Object.entries(attrs)) element.setAttribute(name, value);
       parent.append(element);
       return element;
     };
-    svg.replaceChildren();
     const paths = [];
     for (let i=0; i<count; i++) {
       const t = i / (count-1);
       const coords = first.map((a,j) =>
         ((a + (last[j]-a)*t) * (j%2 ? h/box[1] : w/box[0])).toFixed(1));
       const d = 'M' + coords.slice(0,2).join(' ') + ' C' + coords.slice(2).join(' ');
-      const strong = i===1 || i===count-2;
+      const strong = i===1 || (count>2 && i===count-2);
       paths.push(create('path', {d, class:strong?'orbit':'', opacity:strong ? .45 : .21}));
     }
+    const dots = create('g',{});
+    let traveler;
+    for (const [line,fraction,r,end] of marks) {
+      const path = paths[line];
+      const length = path.getTotalLength();
+      const {x,y} = path.getPointAtLength(length*fraction);
+      const dot = create('g',{transform:'translate('+x+' '+y+')',class:end?'sun':''},dots);
+      if (r>=3.4 || end) create('circle',{r:r+(key==='guide'?2:5),class:'ring'},dot);
+      create('circle',{r,class:'dot',opacity:r<3 ? .7 : .92},dot);
+      if (end) traveler = {dot,path,start:length*fraction,travel:length*(end-fraction)};
+    }
+    // Continue the left curves below the fold without moving the original landmarks.
+    if (key==='west') paths.forEach((path,i)=>{
+      const t=i/(count-1);
+      path.setAttribute('d',path.getAttribute('d')+' S'+
+        [(206-300*t)*w/360, h*1.24, (50-60*t)*w/360, h*1.34].join(' '));
+    });
+    const sheet = {key,paths,w,h,create,layer,lift,traveler,shift:0};
+    sheets.set(svg,sheet);
+    if (key==='guide') return;
     const glow = create('radialGradient', {id:'shine-'+key,gradientUnits:'userSpaceOnUse',r:145});
     for (const [offset,opacity] of [[0,.83],[1,0]]) {
       create('stop', {offset,'stop-color':'currentColor','stop-opacity':opacity},glow);
     }
     const shine = create('path', {d:paths.map(p=>p.getAttribute('d')).join(' '),opacity:0});
     shine.style.stroke = 'url(#shine-'+key+')';
-    const dots = create('g',{});
-    for (const [line,fraction,r] of marks) {
-      const path = paths[line];
-      const {x,y} = path.getPointAtLength(path.getTotalLength()*fraction);
-      const dot = create('g',{transform:'translate('+x+' '+y+')',class:r>3.9?'sun':''},dots);
-      if (r>=3.4) create('circle',{r:r+5,class:'ring'},dot);
-      create('circle',{r,class:'dot',opacity:r<3 ? .7 : .92},dot);
-    }
-    sheets.set(svg,{key,paths,glow,shine,w,h,create});
+    sheet.glow = glow;
+    sheet.shine = shine;
   }
-  const watch = new ResizeObserver(entries => entries.forEach(entry => paint(entry.target)));
+
+  // Absolute scroll progress makes navigation, reversing and restored scroll positions agree.
+  let frame = 0, pointer = null;
+  function sync() {
+    frame = 0;
+    const page = document.documentElement;
+    const top = reduce.matches ? 0 : Math.max(0,scrollY);
+    const progress = Math.min(1,top/Math.max(1,page.scrollHeight-page.clientHeight));
+    // Read geometry for both sides before writing any SVG transforms.
+    for (const [svg,s] of sheets) {
+      if (s.traveler && s.progress!==progress) {
+        const {path,start,travel} = s.traveler;
+        s.position = path.getPointAtLength(start+travel*progress);
+        s.shift = -s.h*s.lift*progress;
+      }
+      if (pointer && s.shine) s.cursor = local(svg,s,pointer);
+    }
+    for (const [svg,s] of sheets) {
+      if (s.traveler && s.progress!==progress) {
+        const {x,y} = s.position;
+        s.traveler.dot.setAttribute('transform','translate('+x+' '+y+')');
+        if (s.lift) s.layer.setAttribute('transform','translate(0 '+s.shift+')');
+        if (s.key==='guide') svg.style.opacity = Math.min(.85,top/135);
+        s.progress = progress;
+      }
+      if (!pointer || !s.shine) continue;
+      const {x,y,inside} = s.cursor;
+      s.shine.setAttribute('opacity',inside ? .78 : 0);
+      if (!inside) continue;
+      s.glow.setAttribute('cx',x);
+      s.glow.setAttribute('cy',y);
+    }
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(sync);
+  }
+  const watch = new ResizeObserver(entries => {
+    for (const {target} of entries) if (target!==document.body) paint(target);
+    schedule();
+  });
   root.querySelectorAll('svg').forEach(svg=>watch.observe(svg));
+  watch.observe(document.body);
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('pageshow',schedule);
 
   function local(svg, sheet, event) {
     const bounds = svg.getBoundingClientRect();
-    return {x:sheet.key==='east'?bounds.right-event.clientX:event.clientX-bounds.left,
-            y:event.clientY-bounds.top};
+    const x = sheet.key==='east'?bounds.right-event.clientX:event.clientX-bounds.left;
+    const y = event.clientY-bounds.top;
+    return {x,y:y-sheet.shift,inside:x>=0 && x<=sheet.w && y>=0 && y<=sheet.h};
   }
-  let frame = 0;
   function clear() {
-    cancelAnimationFrame(frame);
-    for (const s of sheets.values()) s.shine.setAttribute('opacity',0);
+    pointer = null;
+    for (const s of sheets.values()) s.shine?.setAttribute('opacity',0);
   }
   addEventListener('pointermove',event=>{
     if (reduce.matches || event.pointerType==='touch') return;
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(()=>{
-      for (const [svg,s] of sheets) {
-        const {x,y} = local(svg,s,event);
-        const visible = x>=0 && x<=s.w && y>=0 && y<=s.h;
-        s.shine.setAttribute('opacity',visible ? .78 : 0);
-        if (!visible) continue;
-        s.glow.setAttribute('cx',x);
-        s.glow.setAttribute('cy',y);
-      }
-    });
+    pointer = {clientX:event.clientX,clientY:event.clientY};
+    schedule();
   },{passive:true});
   document.documentElement.addEventListener('pointerleave',clear);
   addEventListener('blur',clear);
   reduce.addEventListener('change',()=>{
     clear();
+    schedule();
     root.getAnimations({subtree:true}).forEach(a=>a.cancel());
   });
   // Find the nearest strand, then refine the starting point along its arc.
@@ -628,8 +690,9 @@
   addEventListener('click',event=>{
     if (reduce.matches || !event.detail || event.target.closest('a, button, summary, details, article, p, h1, h2, h3')) return;
     for (const [svg,s] of sheets) {
-      const {x,y}=local(svg,s,event);
-      if (x<0 || x>s.w || y<0 || y>s.h) continue;
+      if (s.key==='guide') continue;
+      const {x,y,inside}=local(svg,s,event);
+      if (!inside) continue;
       ripple(svg,s,x,y);
     }
   });
