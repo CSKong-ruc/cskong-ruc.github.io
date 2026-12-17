@@ -6,6 +6,15 @@
 
 仓库只含 12 篇原创虚构短讯和一份模拟 HTML。下载后可直接打开 [检索回放](demo/index.html)，切换四个预设问题，查看实际排名、得分与缺少证据时的提示。页面不联网。自定义问题请使用命令行。
 
+## 获取代码
+
+从[独立仓库](https://github.com/CSKong-ruc/news-qa)克隆项目。下文的命令均在项目根目录执行。
+
+```sh
+git clone https://github.com/CSKong-ruc/news-qa.git
+cd news-qa
+```
+
 ## 运行
 
 在本目录使用 Python 3.12 创建并激活虚拟环境。仅运行离线检索和回放生成时，安装 `rank-bm25==0.2.2` 即可。爬虫和完整测试需要两项依赖。

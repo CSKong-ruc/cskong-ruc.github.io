@@ -36,7 +36,7 @@ tr:last-child td{border:none}td:nth-child(n+2),th:nth-child(n+2){text-align:righ
 table{border-collapse:collapse;width:100%;margin:0 0 24px}footer{padding:12px 0}
 </style>
 <nav aria-label="相关链接"><a href="https://cskong-ruc.github.io/#projects">← 返回主页</a>
-<a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/news-qa">项目源码 ↗</a></nav>
+<a href="https://github.com/CSKong-ruc/news-qa">项目源码 ↗</a></nav>
 <header><h1>新闻问答 <strong>·</strong> 检索回放</h1>
 <p>12 篇原创模拟报道，均为虚构。选择问题，查看 Python 实际检索出的原文和排序。</p></header>
 """

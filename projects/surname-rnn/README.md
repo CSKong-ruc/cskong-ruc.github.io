@@ -4,6 +4,15 @@
 
 打开[交互演示](https://cskong-ruc.github.io/projects/surname-rnn/demo/)，选择激活函数和学习率，拖动滑块查看每次更新前的损失、梯度和更新量。页面内嵌了下文的训练记录与全部 72 条留出样例的前三项预测。下载后可直接用浏览器打开 `demo/index.html`。
 
+## 获取代码
+
+从[独立仓库](https://github.com/CSKong-ruc/surname-rnn)克隆项目。下文的命令均在项目根目录执行。
+
+```sh
+git clone https://github.com/CSKong-ruc/surname-rnn.git
+cd surname-rnn
+```
+
 ## 运行
 
 在这个目录中执行以下命令。实测环境为 Python 3.12.16 和 NumPy 2.3.5，使用双精度浮点数。训练命令会在本地生成预测所需的权重文件。

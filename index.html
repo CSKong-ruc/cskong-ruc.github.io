@@ -241,34 +241,34 @@
     </article>
     <article id="news-qa">
       <div class="project-head">
-        <h3><a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/news-qa" data-zh="人民日报知识问答">Question answering over People’s Daily</a></h3>
+        <h3><a href="https://github.com/CSKong-ruc/news-qa" data-zh="人民日报知识问答">Question answering over People’s Daily</a></h3>
         <time datetime="2024-06">2024</time>
       </div>
       <p data-zh="我用 Scrapy 整理报道，先用 BM25 召回最多 100 篇，再按 TF-IDF 余弦相似度选出最多 10 篇，供语言模型据文作答。演示使用模拟新闻，可以查看回答的依据和证据不足时的处理。">I use Scrapy to collect articles, retrieve up to 100 with BM25, then rerank them by TF-IDF cosine similarity. A language model can answer from the top ten. The demo uses fictional news to show how the system selects evidence and when it declines to answer.</p>
       <div class="meta">
-        <a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/news-qa" data-zh="源码">Code</a>
+        <a href="https://github.com/CSKong-ruc/news-qa" data-zh="源码">Code</a>
         <a href="https://cskong-ruc.github.io/projects/news-qa/demo/" data-zh="查看检索过程">Explore retrieval</a>
       </div>
     </article>
     <article id="surname-rnn">
       <div class="project-head">
-        <h3><a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/surname-rnn" data-zh="字符级 RNN 与梯度爆炸">Exploding gradients in a character RNN</a></h3>
+        <h3><a href="https://github.com/CSKong-ruc/surname-rnn" data-zh="字符级 RNN 与梯度爆炸">Exploding gradients in a character RNN</a></h3>
         <time datetime="2023-11">2023</time>
       </div>
       <p data-zh="我用 NumPy 手写循环神经网络的前向和反向传播，根据姓氏拼写区分 18 类语言来源。固定序列长度后，我比较了 ReLU、LeakyReLU 和梯度裁剪对训练的影响。">I implemented a character RNN and backpropagation through time in NumPy to classify surnames into 18 language groups. With sequence length held fixed, I compared ReLU and LeakyReLU with and without gradient clipping.</p>
       <div class="meta">
-        <a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/surname-rnn" data-zh="源码">Code</a>
+        <a href="https://github.com/CSKong-ruc/surname-rnn" data-zh="源码">Code</a>
         <a href="https://cskong-ruc.github.io/projects/surname-rnn/demo/" data-zh="对比梯度曲线">Compare gradients</a>
       </div>
     </article>
     <article id="search-engine">
       <div class="project-head">
-        <h3><a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/search-engine" data-zh="中文搜索引擎">Chinese search engine</a></h3>
+        <h3><a href="https://github.com/CSKong-ruc/search-engine" data-zh="中文搜索引擎">Chinese search engine</a></h3>
         <time datetime="2022-08">2022</time>
       </div>
       <p data-zh="我用多线程爬虫收集网页，完成中文分词和停用词过滤，再构建带 TF-IDF 权重的倒排索引。试着搜索“倒排索引”，看看哪些文章排在前面，关键词出现在什么位置。">A multithreaded crawler collects pages for Chinese word segmentation and stopword removal. I built an inverted index with TF-IDF weights. Try searching for “倒排索引” to see ranked results and highlighted matches.</p>
       <div class="meta">
-        <a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/search-engine" data-zh="源码">Code</a>
+        <a href="https://github.com/CSKong-ruc/search-engine" data-zh="源码">Code</a>
         <a href="https://cskong-ruc.github.io/projects/search-engine/demo/" data-zh="试用搜索">Try a search</a>
       </div>
     </article>
