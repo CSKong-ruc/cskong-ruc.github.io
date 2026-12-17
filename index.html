@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#faf9f5">
+<meta name="theme-color" content="#f5f5f0">
 <script>
   // Resolve the palette before first paint, even on a return visit.
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -15,18 +15,18 @@
   function applyTheme() {
     const theme = chosenTheme || (systemTheme.matches ? 'dark' : 'light');
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1b1b20' : '#faf9f5';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#182335' : '#f5f5f0';
   }
   applyTheme();
 </script>
 <meta name="description" content="CSKong · Graduate student in Zhewei Wei’s group at Renmin University of China. Temporal graph learning, information retrieval and code generation.">
 <title>CSKong</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='7' width='32' height='32' fill='%23faf9f5'/%3E%3Ctext x='4' y='26' font-size='29' font-family='Georgia,serif' fill='%23252526'%3EC%3C/text%3E%3Ccircle cx='27' cy='24' r='2.3' fill='%23655d86'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='7' width='32' height='32' fill='%23f5f5f0'/%3E%3Ctext x='4' y='26' font-size='29' font-family='Georgia,serif' fill='%23252526'%3EC%3C/text%3E%3Ccircle cx='27' cy='24' r='2.3' fill='%23655d86'/%3E%3C/svg%3E">
 <style>
   :root {
-    --paper:#faf9f5; --ink:#282826; --body:#40403f; --light:#6d6c70;
+    --paper:#f5f5f0; --ink:#202b39; --body:#364457; --light:#586475;
     color-scheme:light;
-    --violet:#625785; --rule:#deddd7; --subrule:#e9e7e1; --divider:#d4d0cd;
+    --violet:#52558d; --rule:#cdd3d9; --subrule:#dce0e3; --divider:#bcc4ce;
     --selection:#e4dfee; --underline:#b9b3ca; --hover:#382964; --soft:#ece9e3;
     --serif:Georgia,"Times New Roman","Songti SC","STSong",SimSun,serif;
     --sans:"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
@@ -34,9 +34,9 @@
   }
   :root[data-theme="dark"] {
     color-scheme:dark;
-    --paper:#1b1b20; --ink:#f1eee8; --body:#d2d0d2; --light:#aba8b3;
-    --violet:#c4b6ed; --rule:#414047; --subrule:#34333b; --divider:#53515d;
-    --selection:#51456d; --underline:#83769e; --hover:#e3d9ff; --soft:#302d38;
+    --paper:#182335; --ink:#f2f1ed; --body:#cdd7e5; --light:#acbdd3;
+    --violet:#bcbffa; --rule:#3b4b61; --subrule:#2e3e53; --divider:#52657e;
+    --selection:#474c78; --underline:#8189b5; --hover:#e4e2ff; --soft:#2c3b50;
   }
   * { box-sizing:border-box }
   html { background:var(--paper); scroll-padding-top:30px; }
@@ -175,9 +175,66 @@
     .aside { gap:6px }
     #postcard .credit { font-size:10.5px }
   }
+  /* The fixed color wash stays below a clear reading column. */
+  :root {
+    --sky:#d8e8f4; --mist:#dfdff6; --haze:#f8e4d4; --tide:#d4ede8;
+    --west:#606faa; --east:#397e8b; --bead:#c57b49; --grid:#536e90;
+  }
+  :root[data-theme="dark"] {
+    --sky:#19384a; --mist:#352e55; --haze:#3f2e42; --tide:#143d45;
+    --west:#a4b6ff; --east:#79d5cb; --bead:#f6be8c; --grid:#a3c1d7;
+  }
+  body { isolation:isolate }
+  #ambient, #ambient * { pointer-events:none }
+  #ambient { position:fixed; inset:0; z-index:-1; overflow:hidden; user-select:none }
+  #ambient::before, #ambient::after { content:""; position:fixed; inset:0 }
+  #ambient::before {
+    background:
+      radial-gradient(ellipse 44% 71% at 0% 0%, var(--mist), transparent 100%),
+      radial-gradient(ellipse 49% 68% at 105% 12%, var(--tide), transparent 100%),
+      radial-gradient(ellipse 43% 60% at -4% 96%, var(--haze), transparent 100%),
+      radial-gradient(ellipse 44% 75% at 100% 110%, var(--sky), transparent 100%);
+  }
+  #ambient::after {
+    background:radial-gradient(circle, var(--grid) .75px, transparent 1px) 0 0 / 24px 24px;
+    opacity:.18;
+    mask-image:radial-gradient(ellipse 26% 55% at left 18%, black, transparent),
+               radial-gradient(ellipse 26% 51% at right 58%, black, transparent);
+  }
+  .threads { position:absolute; width:min(44rem, calc(50% - 356px)); height:100%; top:0;
+    overflow:visible; mask-image:linear-gradient(90deg, #000 64%, transparent 99%) }
+  .threads.west { left:0; color:var(--west) }
+  .threads.east { right:0; color:var(--east); transform:scaleX(-1);
+    mask-image:linear-gradient(90deg,#000 64%, transparent 99%), linear-gradient(#000 60%, transparent 84%);
+    mask-composite:intersect }
+  .threads.narrow { display:none }
+  .threads path { fill:none; stroke:currentColor; stroke-width:.85 }
+  .threads .orbit { stroke-width:1.05 }
+  .threads .dot { fill:currentColor }
+  .threads .sun { color:var(--bead) }
+  .threads .ring { stroke:currentColor; fill:none; stroke-width:1; opacity:.46 }
+  .threads .spark { fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round }
+  @media (max-width:1000px) {
+    #ambient { position:absolute; height:205px; bottom:auto }
+    #ambient::before { background:
+      radial-gradient(ellipse 85% 45% at 0% 0%,var(--mist),transparent),
+      radial-gradient(ellipse 78% 47% at 103% 15%,var(--tide),transparent),
+      radial-gradient(ellipse 98% 48% at 6% 105%,var(--haze),transparent) }
+    #ambient::after { opacity:.14; mask-image:linear-gradient(#000, transparent 24%) }
+    .threads.west,.threads.east { display:none }
+    .threads.narrow { display:block; width:100%; left:0; color:var(--west);
+      mask-image:linear-gradient(to right,black, #0003 43%, #0002 65%, #000a 98%) }
+  }
+  @media (max-width:640px) { #ambient { height:182px } }
+  @media (forced-colors:active), print { #ambient { display:none } }
 </style>
 </head>
 <body>
+<div id="ambient" aria-hidden="true">
+  <svg class="threads west" focusable="false"></svg>
+  <svg class="threads east" focusable="false"></svg>
+  <svg class="threads narrow" focusable="false"></svg>
+</div>
 <nav aria-label="Sections">
   <a href="#about" data-zh="关于我">About</a>
   <a href="#research" data-zh="项目">Projects</a>
@@ -433,6 +490,150 @@
     try { localStorage.setItem('homepageLanguage',document.documentElement.lang); } catch {}
   });
   try { if (localStorage.getItem('homepageLanguage') === 'zh-CN') setLanguage(true); } catch {}
+</script>
+<script>
+(() => {
+  const root = document.querySelector('#ambient');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const sheets = new Map();
+  // Two boundary splines define each fan. Markers sit at fractions of arc length.
+  const designs = {
+    west: {
+      box:[360,900], count:12,
+      first:[34,-50, 315,76,258,182,112,260, -38,340,-102,411,-64,570, -32,704,275,752,308,965],
+      last: [302,-50, 215,118,107,158,62,278, 4,432,210,491,132,662, 83,769,0,855,-108,965],
+      marks:[[2,.13,3.8],[9,.19,2],[6,.31,2.8],[11,.51,2.2],[10,.63,4.3],[4,.81,2.4],[1,.89,2]]
+    },
+    east: {
+      box:[360,900], count:11,
+      first:[-46,14, 6,185,249,204,179,354, 125,470,-32,428,-67,599],
+      last: [-56,184, 193,168,87,335,99,403, 131,583,281,578,-65,737],
+      marks:[[1,.21,2.3],[7,.32,4.2],[4,.54,2.2],[0,.64,3.4],[8,.78,2.5]]
+    },
+    narrow: {
+      box:[400,182], count:7,
+      first:[-25,14, 85,136,201,27,286,89, 347,134,373,168,424,155],
+      last: [-25,132, 88,79,131,58,250,71, 326,80,382,126,424,52],
+      marks:[[2,.12,2.8],[5,.3,1.8],[4,.88,2.2]]
+    }
+  };
+  function paint(svg) {
+    const w = svg.clientWidth, h = svg.clientHeight;
+    if (!w || !h) { sheets.delete(svg); svg.replaceChildren(); return; }
+    const key = svg.classList[1];
+    const {box,count,first,last,marks} = designs[key];
+    const create = (tag, attrs, parent = svg) => {
+      const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [name,value] of Object.entries(attrs)) element.setAttribute(name, value);
+      parent.append(element);
+      return element;
+    };
+    svg.replaceChildren();
+    const paths = [];
+    for (let i=0; i<count; i++) {
+      const t = i / (count-1);
+      const coords = first.map((a,j) =>
+        ((a + (last[j]-a)*t) * (j%2 ? h/box[1] : w/box[0])).toFixed(1));
+      const d = 'M' + coords.slice(0,2).join(' ') + ' C' + coords.slice(2).join(' ');
+      const strong = i===1 || i===count-2;
+      paths.push(create('path', {d, class:strong?'orbit':'', opacity:strong ? .45 : .21}));
+    }
+    const glow = create('radialGradient', {id:'shine-'+key,gradientUnits:'userSpaceOnUse',r:145});
+    for (const [offset,opacity] of [[0,.83],[1,0]]) {
+      create('stop', {offset,'stop-color':'currentColor','stop-opacity':opacity},glow);
+    }
+    const shine = create('path', {d:paths.map(p=>p.getAttribute('d')).join(' '),opacity:0});
+    shine.style.stroke = 'url(#shine-'+key+')';
+    const dots = create('g',{});
+    for (const [line,fraction,r] of marks) {
+      const path = paths[line];
+      const {x,y} = path.getPointAtLength(path.getTotalLength()*fraction);
+      const dot = create('g',{transform:'translate('+x+' '+y+')',class:r>3.9?'sun':''},dots);
+      if (r>=3.4) create('circle',{r:r+5,class:'ring'},dot);
+      create('circle',{r,class:'dot',opacity:r<3 ? .7 : .92},dot);
+    }
+    sheets.set(svg,{key,paths,glow,shine,w,h,create});
+  }
+  const watch = new ResizeObserver(entries => entries.forEach(entry => paint(entry.target)));
+  root.querySelectorAll('svg').forEach(svg=>watch.observe(svg));
+
+  function local(svg, sheet, event) {
+    const bounds = svg.getBoundingClientRect();
+    return {x:sheet.key==='east'?bounds.right-event.clientX:event.clientX-bounds.left,
+            y:event.clientY-bounds.top};
+  }
+  let frame = 0;
+  function clear() {
+    cancelAnimationFrame(frame);
+    for (const s of sheets.values()) s.shine.setAttribute('opacity',0);
+  }
+  addEventListener('pointermove',event=>{
+    if (reduce.matches || event.pointerType==='touch') return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(()=>{
+      for (const [svg,s] of sheets) {
+        const {x,y} = local(svg,s,event);
+        const visible = x>=0 && x<=s.w && y>=0 && y<=s.h;
+        s.shine.setAttribute('opacity',visible ? .78 : 0);
+        if (!visible) continue;
+        s.glow.setAttribute('cx',x);
+        s.glow.setAttribute('cy',y);
+      }
+    });
+  },{passive:true});
+  document.documentElement.addEventListener('pointerleave',clear);
+  addEventListener('blur',clear);
+  reduce.addEventListener('change',()=>{
+    clear();
+    root.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  });
+  // Find the nearest strand, then refine the starting point along its arc.
+  function ripple(svg,s,x,y) {
+    let path, at, best = Infinity;
+    function sample(line, offset) {
+      const point = line.getPointAtLength(offset);
+      const d = Math.hypot(point.x-x,point.y-y);
+      if (d<best) { path=line; at=offset; best=d; }
+    }
+    for (const line of s.paths) {
+      const n = line.getTotalLength();
+      for (let j=0; j<=36; j++) sample(line,n*j/36);
+    }
+    const length = path.getTotalLength();
+    for (let step=length/72; step>0.5; step/=2) {
+      const mid = at;
+      sample(path,Math.max(0,mid-step));
+      sample(path,Math.min(length,mid+step));
+    }
+    if (best > 70) return;
+    const center = path.getPointAtLength(at);
+    svg.querySelector('.pulse')?.remove();
+    const pulse = s.create('g',{class:'pulse'});
+    const ring = s.create('circle',{class:'ring',r:4,cx:center.x,cy:center.y},pulse);
+    ring.animate([{r:'4px',opacity:.95},{r:'24px',opacity:0}],
+                 {duration:630,easing:'ease-out',fill:'forwards'});
+    const span = Math.min(190,length*.34);
+    for (const direction of [-1,1]) {
+      const size = span*.27;
+      const start = size/2-at;
+      const ray = s.create('path',{d:path.getAttribute('d'),class:'spark',
+        'stroke-dasharray':size+' '+(length*2)},pulse);
+      ray.animate([{strokeDashoffset:start+'px',opacity:1},
+                   {strokeDashoffset:(start+direction*span)+'px',opacity:0}],
+                  {duration:850,easing:'ease-out',fill:'forwards'});
+    }
+    const fade = pulse.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],900);
+    fade.onfinish = fade.oncancel = () => pulse.remove();
+  }
+  addEventListener('click',event=>{
+    if (reduce.matches || !event.detail || event.target.closest('a, button, summary, details, article, p, h1, h2, h3')) return;
+    for (const [svg,s] of sheets) {
+      const {x,y}=local(svg,s,event);
+      if (x<0 || x>s.w || y<0 || y>s.h) continue;
+      ripple(svg,s,x,y);
+    }
+  });
+})();
 </script>
 </body>
 </html>
