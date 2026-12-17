@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>字符 RNN · 梯度裁剪实验</title>
+<style>
+  :root { color-scheme:light; --paper:#faf9f5; --ink:#21252b; --muted:#63656a; --line:#d6d5ce;
+    --accent:#11685e; --warm:#ac452a; --fill:#eeeae0; --mono:Consolas,monospace }
+  @media(prefers-color-scheme:dark) {
+    :root { color-scheme:dark; --paper:#1b1b20; --ink:#f2efe8; --muted:#b5b2b1; --line:#414348;
+      --accent:#80d8c4; --warm:#ff9d7f; --fill:#36353b }
+  }
+  * { box-sizing:border-box }
+  body { background:var(--paper); color:var(--ink); max-width:810px; width:90%; margin:44px auto;
+    font:16px/1.68 system-ui,"Microsoft YaHei",sans-serif }
+  h1,h2,p {margin:0} h1,h2 {text-wrap:balance;font-family:Georgia,"Songti SC",SimSun,serif}
+  h1 {font-size:clamp(27px,5.2vw,42px);margin:8px 0;line-height:1.4}
+  h2 {font-size:25px;margin-bottom:9px}
+  header,footer,small {color:var(--muted);font-size:14px}
+  header {display:flex;justify-content:space-between;font:13px/1.5 var(--mono);letter-spacing:.04em}
+  header a {color:var(--accent);text-underline-offset:4px}
+  label {display:flex;gap:8px;align-items:center;font-size:14px}
+  select {font:inherit;color:var(--ink);padding:7px 26px 7px 9px;border:1px solid var(--line);
+    border-radius:5px;background-color:var(--paper);cursor:pointer}
+  section,footer {margin-top:30px;border-top:1px solid var(--line);padding-top:24px}
+  .controls,.legend,.sample {display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+  .controls {margin:22px 0 17px}
+  .legend {font-size:14px;justify-content:flex-end;gap:14px}
+  .legend span:first-child {margin-right:auto;color:var(--muted)}
+  .free {color:var(--warm)} .clip {color:var(--accent)}
+  svg {display:block;width:100%;height:260px;overflow:visible;touch-action:pan-y;cursor:crosshair}
+  svg text {font:12px var(--mono);fill:var(--muted)}
+  .stepper {display:flex;gap:14px;color:var(--muted)}
+  input {min-width:80px;flex:1;accent-color:var(--accent);cursor:pointer}
+  output {min-width:9em;font-variant-numeric:tabular-nums}
+  table {width:100%;border-collapse:collapse;margin:12px 0 6px;text-align:right;font:15px/1.6 var(--mono)}
+  th {font:normal 13px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:var(--muted)}
+  td,th {padding:9px 0;border-bottom:1px solid var(--line)}
+  th:first-child {text-align:left}
+  #finding {margin:14px 0 0;min-height:3.4em}
+  .sample {margin:18px 0;color:var(--muted)}
+  #bars {margin:10px 0 18px}
+  #bars div {display:grid;grid-template-columns:100px 1fr 60px;column-gap:16px;align-items:center;font:15px/2.2 var(--mono)}
+  #bars i {height:9px;background:var(--fill)} #bars b {display:block;background:var(--accent);height:100%}
+  #bars span {text-align:right}
+  footer {padding-bottom:12px}
+  @media(max-width:550px){
+    body{margin:22px auto;font-size:15px} .controls{gap:12px} label {gap:4px;font-size:13px}
+    select{padding:6px 5px} .legend {font-size:12px;gap:9px} svg{height:215px}
+    table{font-size:12px} th{font-size:12px} #bars div{font-size:13px;column-gap:8px;grid-template-columns:90px 1fr 52px}
+    #finding{min-height:0} .stepper {gap:2px} .sample {gap:8px 15px}
+  }
+</style>
+<header><a href="https://cskong-ruc.github.io/#projects">← CSKong</a><span>NumPy · BPTT</span><a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/surname-rnn">GitHub ↗</a></header>
+<main>
+  <h1>梯度裁剪能让训练稳定吗？</h1>
+  <p>把四个姓氏分别重复到 128 个字符，让同一批数据连续训练 20 步。两组从完全相同的权重出发，只有一组把全局梯度范数限制在 1 以内。</p>
+  <div class="controls">
+    <label>激活函数<select id="activation"><option value="leaky">LeakyReLU</option><option value="relu">ReLU</option></select></label>
+    <label>学习率<select id="lr"><option>0.01</option><option>0.1</option></select></label>
+    <label>纵轴<select id="metric"><option value="1">交叉熵损失</option><option value="2">原始梯度范数</option><option value="3">用于更新的梯度范数</option><option value="4">参数更新范数</option></select></label>
+  </div>
+  <div class="legend">
+    <span>对数刻度</span><strong class="free">┄ 不裁剪</strong><strong class="clip">━ 裁剪至 1</strong>
+  </div>
+  <svg id="plot" role="img" aria-label="两种训练策略的曲线，拖动下方滑块读取数值"></svg>
+  <label class="stepper"><output id="step" for="position"></output><input aria-label="已完成的更新次数" id="position" type="range" min="0" max="20" value="5"></label>
+  <table>
+    <thead><tr><th>策略</th><th>损失</th><th>原始梯度</th><th>使用梯度</th><th>更新量</th></tr></thead>
+    <tbody id="results" aria-live="polite"></tbody>
+  </table>
+  <small>梯度与更新量均为全局 L₂ 范数。第 20 步后只复测损失和梯度。溢出时停止该组训练。</small>
+  <p id="finding"></p>
+  <section>
+    <h2>模型学到了哪些拼写规律？</h2>
+    <p>这里换回原始拼写。字符 RNN 在 18 组中各用 12 条样例训练，另留出 4 条测试。80 轮后，训练准确率为 81.94%，留出集答对 23 / 72 条（31.94%）。</p>
+    <div class="sample">
+      <label>留出样例<select id="surname"></select></label>
+      <span id="truth"></span>
+    </div>
+    <div id="bars" aria-live="polite"></div>
+    <small>前三项为模型的 softmax 分数。分组依据手选样例的拼写标签，同一姓氏可能来自多种语言，不能据此推断个人国籍。</small>
+  </section>
+</main>
+<footer>本页展示按 2023 年项目经历重新实现的实验，数据来自本地 NumPy 运行记录。切换选项读取已计算结果，页面不会上传数据。种子 42，隐藏层 48 维。</footer>
+<script>
+const data = {"examples":[["Alvarez","Spanish",[["Spanish",83.58],["German",10.51],["Dutch",3.56]]],["Andre","French",[["English",20.83],["Japanese",18.29],["French",12.7]]],["Baker","English",[["German",34.96],["Dutch",20.16],["Arabic",18.11]]],["Becker","German",[["German",36.02],["Dutch",33.53],["Spanish",20.72]]],["Bianchi","Italian",[["Irish",30.72],["German",24.61],["French",11.09]]],["Blanc","French",[["Chinese",52.18],["Czech",9.2],["Korean",9.01]]],["Byrne","Irish",[["Chinese",43.45],["Korean",15.71],["Italian",12.95]]],["Cha","Korean",[["Korean",21.38],["Chinese",17.26],["Vietnamese",16.83]]],["Clark","English",[["Scottish",38.13],["Czech",27.86],["Arabic",8.24]]],["Costa","Portuguese",[["Czech",30.49],["Japanese",15.72],["Italian",14.29]]],["Dabrowski","Polish",[["Polish",81.92],["Scottish",17.51],["Czech",0.2]]],["Dejong","Dutch",[["Dutch",20.0],["German",17.2],["Irish",11.85]]],["Dimitriadis","Greek",[["Greek",99.94],["Dutch",0.06],["Japanese",0.0]]],["Do","Vietnamese",[["Italian",32.43],["Vietnamese",19.87],["Chinese",13.98]]],["Dupont","French",[["French",88.06],["Scottish",5.13],["Italian",2.94]]],["Dvorak","Czech",[["Czech",65.94],["Polish",24.72],["Irish",3.69]]],["Esposito","Italian",[["Greek",56.77],["Dutch",36.79],["Spanish",3.55]]],["Fischer","German",[["Irish",60.59],["Dutch",29.7],["German",4.57]]],["Gomez","Spanish",[["Portuguese",26.17],["Spanish",21.32],["German",16.63]]],["Graham","Scottish",[["Arabic",48.92],["Czech",20.04],["Italian",10.03]]],["Haddad","Arabic",[["French",23.13],["Scottish",14.69],["German",14.67]]],["Hajek","Czech",[["German",15.07],["English",14.66],["Italian",12.84]]],["Hoang","Vietnamese",[["Chinese",66.78],["Vietnamese",21.04],["Czech",4.05]]],["Ioannou","Greek",[["German",24.59],["Scottish",21.67],["Japanese",20.81]]],["Jackson","English",[["Dutch",34.02],["German",28.59],["Japanese",13.26]]],["Jansen","Dutch",[["English",32.35],["German",31.03],["Portuguese",10.04]]],["Jimenez","Spanish",[["Spanish",82.04],["German",9.99],["Portuguese",2.95]]],["Kelly","Irish",[["Czech",27.17],["Portuguese",24.61],["Italian",23.64]]],["Koch","German",[["English",34.44],["Dutch",22.8],["Irish",12.16]]],["Kral","Czech",[["Korean",24.44],["Arabic",21.27],["English",16.16]]],["Lima","Portuguese",[["Irish",17.87],["English",16.55],["Korean",12.97]]],["Lin","Chinese",[["Korean",35.09],["Arabic",22.16],["Chinese",12.99]]],["Mackenzie","Scottish",[["Scottish",51.88],["Polish",44.13],["Russian",2.33]]],["Macmillan","Scottish",[["Scottish",75.1],["Polish",21.07],["Irish",1.47]]],["Mansour","Arabic",[["Dutch",70.25],["German",16.3],["Irish",4.75]]],["Marek","Czech",[["Spanish",27.09],["German",19.09],["Dutch",14.09]]],["Mendes","Portuguese",[["Spanish",30.06],["German",29.24],["Dutch",12.7]]],["Miller","English",[["German",36.0],["Dutch",28.75],["Spanish",11.74]]],["Moon","Korean",[["English",44.71],["French",9.56],["Korean",9.49]]],["Moreau","French",[["French",27.12],["Polish",19.56],["Scottish",15.35]]],["Nasser","Arabic",[["German",51.61],["Spanish",39.86],["Dutch",3.8]]],["Ngo","Vietnamese",[["Chinese",26.25],["Vietnamese",17.14],["Korean",13.93]]],["Odonnell","Irish",[["Scottish",87.47],["Polish",9.58],["Irish",1.13]]],["Oliveira","Portuguese",[["Polish",90.1],["French",7.52],["Czech",1.07]]],["Orlov","Russian",[["Russian",43.55],["English",12.97],["French",11.48]]],["Pappas","Greek",[["Scottish",54.39],["Irish",11.98],["German",7.06]]],["Pavlov","Russian",[["Russian",37.48],["Dutch",18.83],["German",15.49]]],["Petrov","Russian",[["Greek",49.49],["Russian",47.0],["German",0.86]]],["Pham","Vietnamese",[["Korean",29.45],["Chinese",19.32],["Arabic",18.84]]],["Piotrowski","Polish",[["Greek",99.53],["Polish",0.28],["Japanese",0.19]]],["Richter","German",[["German",46.52],["Portuguese",18.78],["Irish",12.31]]],["Romano","Italian",[["Arabic",31.87],["Korean",17.67],["French",9.82]]],["Rossi","Italian",[["Italian",48.45],["Czech",24.13],["Polish",5.62]]],["Sato","Japanese",[["Korean",24.87],["Vietnamese",14.53],["Italian",13.97]]],["Scott","Scottish",[["English",30.08],["Portuguese",21.18],["Irish",15.17]]],["Song","Korean",[["Korean",40.04],["Vietnamese",19.45],["Chinese",12.34]]],["Suzuki","Japanese",[["Czech",57.08],["Italian",19.39],["Polish",17.07]]],["Szymanski","Polish",[["Scottish",44.59],["Polish",27.72],["Italian",15.88]]],["Tanaka","Japanese",[["Scottish",27.25],["Czech",15.75],["Japanese",14.29]]],["Torres","Spanish",[["German",16.68],["Irish",11.43],["Scottish",10.11]]],["Vanleeuwen","Dutch",[["Spanish",88.63],["Greek",11.02],["Russian",0.13]]],["Vasileiou","Greek",[["Greek",58.17],["Russian",34.33],["Polish",7.13]]],["Visser","Dutch",[["Dutch",39.12],["German",35.62],["Russian",6.02]]],["Volkov","Russian",[["Russian",58.45],["Scottish",13.84],["Czech",8.33]]],["Walsh","Irish",[["Italian",28.33],["German",10.89],["Arabic",9.95]]],["Wang","Chinese",[["Chinese",49.15],["Korean",20.84],["Vietnamese",13.55]]],["Wojcik","Polish",[["French",29.33],["Spanish",12.17],["Russian",10.77]]],["Xu","Chinese",[["Chinese",22.72],["Korean",11.59],["Vietnamese",9.16]]],["Yamada","Japanese",[["Japanese",38.72],["English",25.07],["German",15.37]]],["Yoon","Korean",[["English",40.87],["Korean",18.51],["French",8.87]]],["Youssef","Arabic",[["Scottish",76.52],["Russian",6.02],["German",5.3]]],["Zhou","Chinese",[["Korean",26.96],["Chinese",20.83],["Arabic",20.65]]]],"curves":{"0.1relu":[[[0.0,2.74017437,1.68923177,1.68923177,0.168923177],[1.0,5.47593654,542.255722,542.255722,54.2255722],[2.0,8.20093299e+47,4.99392126e+49,4.99392126e+49,4.99392126e+48],[3.0,null,null,null,null]],[[0.0,2.74017437,1.68923177,1.0,0.1],[1.0,2.32006579,16.2220638,1.0,0.1],[2.0,15194.086,2034656.35,1.0,0.1],[3.0,2.22611971,15.2694816,1.0,0.1],[4.0,6367.88994,870721.415,1.0,0.1],[5.0,2.11421311,16.2194344,1.0,0.1],[6.0,5911.08043,760615.833,1.0,0.1],[7.0,2.00547413,15.6099754,1.0,0.1],[8.0,6871.1056,898503.488,1.0,0.1],[9.0,1.96032213,13.623177,1.0,0.1],[10.0,4569.38958,598436.094,1.0,0.1],[11.0,1.91685517,13.5829907,1.0,0.1],[12.0,3647.99518,473471.42,1.0,0.1],[13.0,1.84779381,13.8211885,1.0,0.1],[14.0,3812.65969,494802.731,1.0,0.1],[15.0,1.80654071,13.8720037,1.0,0.1],[16.0,2517.83209,327169.929,1.0,0.1],[17.0,1.76244506,14.0202606,1.0,0.1],[18.0,2395.0568,304812.031,1.0,0.1],[19.0,1.6578842,15.0884736,1.0,0.1],[20.0,3792.0204,484645.731,1.0,null]]],"0.1leaky":[[[0.0,2.74067562,1.68388337,1.68388337,0.168388337],[1.0,5.49540821,542.112501,542.112501,54.2112501],[2.0,4.93028123e+35,6.11781652e+37,6.11781652e+37,6.11781652e+36],[3.0,null,null,null,null]],[[0.0,2.74067562,1.68388337,1.0,0.1],[1.0,2.32705632,16.3906604,1.0,0.1],[2.0,15187.1225,2030343.63,1.0,0.1],[3.0,2.23213926,14.9487611,1.0,0.1],[4.0,6365.97178,868737.97,1.0,0.1],[5.0,2.1231808,15.7997716,1.0,0.1],[6.0,5615.95575,721594.285,1.0,0.1],[7.0,2.01425648,15.4904358,1.0,0.1],[8.0,6341.04456,827354.881,1.0,0.1],[9.0,1.96870718,13.4834662,1.0,0.1],[10.0,4193.51588,548338.853,1.0,0.1],[11.0,1.92569304,13.337059,1.0,0.1],[12.0,3320.46447,431287.342,1.0,0.1],[13.0,1.85595262,13.9896899,1.0,0.1],[14.0,3543.17997,459872.308,1.0,0.1],[15.0,1.81469017,13.8721548,1.0,0.1],[16.0,2342.27228,304549.517,1.0,0.1],[17.0,1.770411,13.7517279,1.0,0.1],[18.0,2265.76868,287793.111,1.0,0.1],[19.0,1.66963731,14.9027409,1.0,0.1],[20.0,3367.46041,428626.937,1.0,null]]],"0.01relu":[[[0.0,2.74017437,1.68923177,1.68923177,0.0168923177],[1.0,2.70999381,1.89114243,1.89114243,0.0189114243],[2.0,2.66715267,2.95611737,2.95611737,0.0295611737],[3.0,2.52909433,7.09348015,7.09348015,0.0709348015],[4.0,51.7365359,7013.17243,7013.17243,70.1317243],[5.0,1.08010134e+60,7.68199612e+61,7.68199612e+61,7.68199612e+59],[6.0,null,null,null,null]],[[0.0,2.74017437,1.68923177,1.0,0.01],[1.0,2.72259499,1.83935372,1.0,0.01],[2.0,2.70397904,1.94859124,1.0,0.01],[3.0,2.68245647,2.75325121,1.0,0.01],[4.0,2.65292395,3.38915894,1.0,0.01],[5.0,2.60903219,5.02593582,1.0,0.01],[6.0,2.55502244,6.41338875,1.0,0.01],[7.0,2.46440268,12.155611,1.0,0.01],[8.0,2.3380187,11.0842979,1.0,0.01],[9.0,2.28485556,10.1866799,1.0,0.01],[10.0,2.2452024,9.30925239,1.0,0.01],[11.0,2.1763603,11.4006718,1.0,0.01],[12.0,2.13740661,13.50638,1.0,0.01],[13.0,2.08500648,26.8525439,1.0,0.01],[14.0,2.08703778,15.8076413,1.0,0.01],[15.0,2.00008184,21.5340871,1.0,0.01],[16.0,2.02208353,17.6649506,1.0,0.01],[17.0,1.91734059,22.4111599,1.0,0.01],[18.0,1.95165938,19.8641195,1.0,0.01],[19.0,1.83296734,24.8362907,1.0,0.01],[20.0,1.87908952,22.6243949,1.0,null]]],"0.01leaky":[[[0.0,2.74067562,1.68388337,1.68388337,0.0168388337],[1.0,2.71068644,1.82361409,1.82361409,0.0182361409],[2.0,2.67131453,2.89690559,2.89690559,0.0289690559],[3.0,2.54407584,6.25381947,6.25381947,0.0625381947],[4.0,14.7997037,1898.78011,1898.78011,18.9878011],[5.0,2.70225468,3.61321197,3.61321197,0.0361321197],[6.0,2.47600408,22.3148798,22.3148798,0.223148798],[7.0,2.81916936,1.00888463,1.00888463,0.0100888463],[8.0,2.80894557,1.01694962,1.01694962,0.0101694962],[9.0,2.79856614,1.02383207,1.02383207,0.0102383207],[10.0,2.7880575,1.02954746,1.02954746,0.0102954746],[11.0,2.77742426,1.03622666,1.03622666,0.0103622666],[12.0,2.76655609,1.05888711,1.05888711,0.0105888711],[13.0,2.75531948,1.06490795,1.06490795,0.0106490795],[14.0,2.74396763,1.13259565,1.13259565,0.0113259565],[15.0,2.73110303,1.14355014,1.14355014,0.0114355014],[16.0,2.71818066,1.14013796,1.14013796,0.0114013796],[17.0,2.7050593,1.16245839,1.16245839,0.0116245839],[18.0,2.69175364,1.18834299,1.18834299,0.0118834299],[19.0,2.6774148,1.23102698,1.23102698,0.0123102698],[20.0,2.66197919,1.27898862,1.27898862,null]],[[0.0,2.74067562,1.68388337,1.0,0.01],[1.0,2.72317517,1.76072408,1.0,0.01],[2.0,2.704571,1.97846687,1.0,0.01],[3.0,2.68336779,2.50866965,1.0,0.01],[4.0,2.65506532,3.15793983,1.0,0.01],[5.0,2.6131082,5.21380292,1.0,0.01],[6.0,2.55942888,6.08978367,1.0,0.01],[7.0,2.4754349,11.7967558,1.0,0.01],[8.0,2.34837529,13.754158,1.0,0.01],[9.0,2.29146472,9.89380306,1.0,0.01],[10.0,2.25233722,9.41970344,1.0,0.01],[11.0,2.18557234,11.5661221,1.0,0.01],[12.0,2.15101912,13.2655536,1.0,0.01],[13.0,2.08959306,21.0363317,1.0,0.01],[14.0,2.08874402,15.4600487,1.0,0.01],[15.0,2.00431944,22.0641608,1.0,0.01],[16.0,2.02649985,18.3740397,1.0,0.01],[17.0,1.9259149,22.8533635,1.0,0.01],[18.0,1.95976956,19.6401566,1.0,0.01],[19.0,1.84344085,24.3567767,1.0,0.01],[20.0,1.88805712,22.3304716,1.0,null]]]}};
+const get = id => document.getElementById(id);
+const plot = get('plot'), slider = get('position'), surname = get('surname');
+const fmt = n => n === null ? '—' : n >= 1000 ? n.toExponential(2).replace('e+', 'e') : +n.toPrecision(4);
+let left = 50, right = 0;
+function draw(){
+  const lr = get('lr').value, act = get('activation').value;
+  const runs = data.curves[lr+act], metric = +get('metric').value;
+  const step = +slider.value;
+  const w = plot.clientWidth, bottom = plot.clientHeight - 30, top = 20;
+  right = w - 14;
+  const xs = n => left + (right - left)*n/20;
+  const live = runs.map(rows => rows.filter(r => r[metric] !== null));
+  const values = live.flat().map(r => Math.log10(r[metric]));
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const range = hi - lo;
+  const gap = [.1,.2,.5,1,2,5,10,15,20,25].find(d => range/d <= 4) || 50;
+  const min = Math.floor(lo/gap)*gap, max = Math.max(min+gap,Math.ceil(hi/gap)*gap);
+  const ylog = x => bottom - (bottom-top)*(x-min)/(max-min);
+  const y = n => ylog(Math.log10(n));
+  let drawing = '';
+  for(let exponent=min;exponent<=max+1e-8;exponent+=gap){
+    const pos = ylog(exponent);
+    const label = exponent > 2.99 ? '1e'+Math.round(exponent) : +Math.pow(10,exponent).toPrecision(3);
+    drawing += '<path d="M'+left+' '+pos+'H'+right+'" stroke="var(--line)"/><text x="'+(left-7)+'" y="'+(pos+4)+'" text-anchor="end">'+label+'</text>';
+  }
+  for(let i=0;i<=20;i+=5) drawing+='<text x="'+xs(i)+'" y="'+(bottom+19)+'" text-anchor="middle">'+i+'</text>';
+  drawing+='<path d="M'+xs(step)+' '+top+'V'+bottom+'" stroke="var(--muted)" stroke-dasharray="2 3"/>';
+  live.forEach((rows,i)=>{
+    const points = rows.map(r=>xs(r[0])+','+y(r[metric])).join(' ');
+    const color = i ? 'var(--accent)' : 'var(--warm)';
+    drawing+='<polyline points="'+points+'" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="'+(i?'none':'5 4')+'"/>';
+    for(const row of rows) {
+      const selected = row[0]===step;
+      drawing+='<circle cx="'+xs(row[0])+'" cy="'+y(row[metric])+'" r="'+(selected?5:2.4)+'" fill="'+color+'" stroke="var(--paper)" stroke-width="'+(selected?1.5:0)+'"/>';
+    }
+  });
+  plot.innerHTML = drawing;
+  get('step').value = '已更新 '+step+' / 20 次';
+  get('results').innerHTML = runs.map((rows,i)=>{
+    const row = rows[step];
+    const cells = row && row[1] !== null ? row.slice(1).map(n=>'<td>'+fmt(n)+'</td>').join('') :
+      '<td colspan="4">更新 '+(rows.length-1)+' 次后溢出</td>';
+    return '<tr><th class="'+(i?'clip':'free')+'">'+(i?'裁剪':'不裁剪')+'</th>'+cells+'</tr>';
+  }).join('');
+  get('finding').textContent = lr==='0.1' ?
+    '不裁剪时，更新 3 次后计算溢出。裁剪把每次更新限制在 0.1 以内，但损失仍剧烈波动。限制更新幅度并不能保证收敛。' :
+    act==='relu' ? '不裁剪的 ReLU 在更新 6 次后溢出。裁剪组完成了全部 20 次更新，交叉熵从 2.74 降至 1.88。' :
+    '两组都完成了 20 次更新。裁剪组的交叉熵降至 1.89，此时原始梯度范数仍超过 22。裁剪限制了传给优化器的梯度。';
+}
+for(const element of document.querySelectorAll('.controls select,#position')) element.addEventListener('input',draw);
+plot.addEventListener('pointerdown',e=>{
+  const step = Math.round((e.clientX-plot.getBoundingClientRect().left-left)*20/(right-left));
+  slider.value = step;
+  draw();
+});
+window.addEventListener('resize',draw);
+data.examples.forEach(([word],i)=>surname.add(new Option(word,i,false,word==='Wang')));
+function showSample(){
+  const [,label,top] = data.examples[surname.value];
+  get('truth').textContent = '样例标签 · '+label;
+  get('bars').innerHTML = top.map(([name,prob])=>'<div>'+name+'<i><b style="width:'+prob+'%"></b></i><span>'+prob.toFixed(2)+'%</span></div>').join('');
+}
+surname.addEventListener('input', showSample);
+showSample();
+draw();
+</script>
+</html>

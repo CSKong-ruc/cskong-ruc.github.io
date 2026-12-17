@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentCoder · 一条反例如何改变程序</title>
+<style>
+:root{color-scheme:light dark;--ink:#202d35;--muted:#52636c;--line:#c7d0cc;--paper:#faf9f3;--accent:#126951;--red:#ac3528;--soft:#e7eee9}
+@media(prefers-color-scheme:dark){:root{--ink:#f2eee4;--muted:#b3c4c6;--line:#415350;--paper:#182022;--accent:#8fe5bc;--red:#ffab90;--soft:#23322f}}
+*{box-sizing:border-box}
+body{font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif;background:var(--paper);color:var(--ink);max-width:790px;margin:auto;padding:32px 24px 55px}
+nav,section,header{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{font:14px ui-monospace,Consolas,monospace;border-bottom:1px solid var(--line);padding-bottom:22px}
+a{color:var(--accent);text-underline-offset:4px}
+h1{font:normal clamp(27px,5vw,40px)/1.32 Georgia,'Songti SC',serif;margin:42px 0 10px}
+p{margin:0 0 20px;color:var(--muted)}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);margin:32px 0 20px}
+button{font:inherit;font-weight:600;cursor:pointer;color:var(--muted);padding:11px 0;background:none;border:0;border-bottom:2px solid var(--line)}
+button:focus-visible{outline:2px solid var(--accent)}
+button:hover,button[aria-pressed=true]{color:var(--accent);border-bottom-color:var(--accent);background:var(--soft)}
+h2{font-size:21px;margin:8px 0}header strong{font-size:13px;white-space:nowrap;color:var(--muted)}
+code,pre,td{font:16px/1.6 Consolas,monospace}
+code{color:var(--accent)}
+table{width:100%;border-collapse:collapse;text-align:center;margin:12px 0 18px}
+tr{border-bottom:1px solid var(--line)}
+td,th{padding:12px 4px}th{font-weight:400;color:var(--muted);font-size:14px}
+th:first-child{text-align:left}
+td:last-child{font-weight:bold}
+#score{color:var(--red)}#score.good{color:var(--accent)}
+pre{background:var(--soft);padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+footer{border-top:1px solid var(--line);padding-top:15px;margin-top:32px;color:var(--muted);font-size:13px}
+@media(max-width:500px){body{padding:21px 16px}header,section{align-items:flex-start;flex-direction:column;gap:3px}nav{font-size:12px}code,pre{font-size:13px}}
+</style>
+<nav><a href="https://cskong-ruc.github.io/#projects">← CSKong</a><span>AgentCoder</span><a href="https://github.com/CSKong-ruc/AgentCoder">GitHub ↗</a></nav>
+<main>
+<h1>一条反例如何改变程序</h1>
+<p>题目要求只累加正数。规划器最初只看过两个样例，<code>[2, 3] → 5</code> 和 <code>[] → 0</code>。如果下一个数组含有负数，程序还能算对吗？</p>
+<div id="tabs" aria-label="选择推演轮次"><button>第 1 轮</button><button>第 2 轮</button><button>第 3 轮</button></div>
+<article aria-live="polite">
+<header><h2 id="stage"></h2><strong id="score"></strong></header>
+<section><code id="step"></code><span>目标值 8</span></section>
+<table aria-label="对同一个数组逐步累加">
+<tr><th scope="row">输入 x</th><td>3</td><td>−4</td><td>5</td></tr>
+<tr><th scope="row">累计 s</th><td></td><td></td><td></td></tr>
+</table>
+<p id="note"></p>
+<pre id="code"></pre>
+</article>
+</main>
+<footer>回放取自离线模式在 positive-sum.json 上的实际运行。第二轮在生成代码前就被淘汰了。测试反例会返回给规划器，因此这些测试不能用来估计泛化能力。</footer>
+<script>
+const frames=[{"step":"s + x","src":"def solve(xs):\n    s, t = 0, 0\n    for i, x in enumerate(xs):\n        s, t = s + x, t\n    return s\n","state":[3,-1,4],"result":4,"ok":false},{"step":"s + abs(x)","state":[3,7,12],"result":12,"ok":false},{"step":"s + max(0, x)","src":"def solve(xs):\n    s, t = 0, 0\n    for i, x in enumerate(xs):\n        s, t = s + max(0, x), t\n    return s\n","state":[3,3,8],"result":8,"ok":true}];
+const captions=[
+  ['测试发现反例','把所有数相加能通过最初的两个样例。调试器试了 [3, −4, 5]，发现程序算出了 4。它把这个反例交回规划器。'],
+  ['仿真排除错误规划','直接取绝对值会让 −4 变成 4。用上一轮的反例推演就能发现错误，这次无需生成程序。'],
+  ['修正通过测试','用 max(0, x) 把负数的贡献置零。生成的程序通过了两个原始样例和三个测试。']
+];
+const buttons=[...document.querySelectorAll('button')];
+const el=id=>document.getElementById(id);
+function show(n){
+  const f=frames[n];
+  buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===n));
+  el('stage').textContent=captions[n][0];
+  el('score').textContent=(f.ok?'通过':'未通过')+' · 输出 '+f.result;
+  el('score').classList.toggle('good',f.ok);
+  el('step').textContent='s ← '+f.step;
+  document.querySelectorAll('tr:last-child td').forEach((cell,i)=>cell.textContent=f.state[i]);
+  el('code').hidden=!f.src;
+  el('code').textContent=f.src||'';
+  el('note').textContent=captions[n][1];
+}
+buttons.forEach((b,i)=>b.addEventListener('click',()=>show(i)));
+show(0);
+</script>
+</html>

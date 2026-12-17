@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新闻问答 · 检索回放</title>
+<style>
+:root{color-scheme:light dark;--paper:#faf8f1;--ink:#252721;--dim:#676863;--red:#a3321e;--rule:#d7d4ca}
+@media(prefers-color-scheme:dark){:root{--paper:#1d201e;--ink:#f0f0e8;--dim:#c7c5bc;--red:#ff997f;--rule:#474b46}}
+*{box-sizing:border-box}
+body{max-width:730px;margin:0 auto;padding:5vh 22px;color:var(--ink);background:var(--paper);font:16px/1.75 system-ui,sans-serif}
+header{border-top:4px solid;padding:18px 0}
+nav{display:flex;justify-content:space-between;margin:0 0 12px}
+a{color:var(--red);text-underline-offset:3px;font-size:14px}
+h1{font:700 clamp(28px,6vw,40px)/1.35 Georgia,"Songti SC",serif;margin:0}
+small,p{color:var(--dim);font-size:14px}
+details>small{display:flex;flex-wrap:wrap;gap:0 14px}
+strong,b,summary::marker{color:var(--red)}
+summary{cursor:pointer;font-weight:600;padding:15px 0}
+summary:hover,details[open] summary{color:var(--red)}
+details,footer{border-top:1px solid var(--rule)}
+article{margin:4px 0 22px;padding-left:14px;border-left:3px solid var(--red)}
+blockquote{margin:0 0 8px}p{margin:8px 0}
+th,td{font-size:14px;padding:6px 0;text-align:left;border-bottom:1px dotted var(--rule)}
+tr:last-child td{border:none}td:nth-child(n+2),th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums;padding-left:8px}
+table{border-collapse:collapse;width:100%;margin:0 0 24px}footer{padding:12px 0}
+</style>
+<nav aria-label="相关链接"><a href="https://cskong-ruc.github.io/#projects">← 返回主页</a>
+<a href="https://github.com/CSKong-ruc/cskong-ruc.github.io/tree/main/projects/news-qa">项目源码 ↗</a></nav>
+<header><h1>新闻问答 <strong>·</strong> 检索回放</h1>
+<p>12 篇原创模拟报道，均为虚构。选择问题，查看 Python 实际检索出的原文和排序。</p></header>
+<details name="query" open>
+<summary>松湾图书馆夜读开放到几点？</summary>
+<small><span>事实题</span><span>BM25 召回 5 篇</span><span>TF-IDF 保留 5 篇</span></small>
+<p>相关原文摘录</p>
+<article><blockquote>从六月三日起，松湾图书馆每周三和周五延长开放至晚上九点。</blockquote><small>[1] 松湾图书馆延长夜读时间 · 2024-06-01</small></article>
+<table><tr><th>重排后的报道</th><th>BM25</th><th>余弦值</th></tr>
+<tr><td>1. 松湾图书馆延长夜读时间</td><td>11.450</td><td>0.289</td></tr>
+<tr><td>2. 松湾夜读增设接驳车</td><td>11.278</td><td>0.275</td></tr>
+<tr><td>3. 松湾图书馆开设旧书修补课</td><td>7.993</td><td>0.206</td></tr>
+<tr><td>4. 云舟中学开放观星台</td><td>2.724</td><td>0.068</td></tr>
+<tr><td>5. 青桐街开设流动借阅点</td><td>1.223</td><td>0.026</td></tr>
+</table></details>
+<details name="query">
+<summary>松湾图书馆夜读有哪些配套服务？</summary>
+<small><span>开放题</span><span>BM25 召回 6 篇</span><span>TF-IDF 保留 6 篇</span></small>
+<p>相关原文摘录</p>
+<article><blockquote>配合松湾图书馆夜读活动，公交站每周三和周五晚上九点十分发出末班接驳车，途经河畔社区。</blockquote><small>[1] 松湾夜读增设接驳车 · 2024-06-04</small></article>
+<article><blockquote>从六月三日起，松湾图书馆每周三和周五延长开放至晚上九点。</blockquote><small>[2] 松湾图书馆延长夜读时间 · 2024-06-01</small></article>
+<article><blockquote>周六下午，松湾图书馆一楼手工室将举办旧书修补课。</blockquote><small>[3] 松湾图书馆开设旧书修补课 · 2024-06-07</small></article>
+<table><tr><th>重排后的报道</th><th>BM25</th><th>余弦值</th></tr>
+<tr><td>1. 松湾夜读增设接驳车</td><td>11.278</td><td>0.275</td></tr>
+<tr><td>2. 松湾图书馆延长夜读时间</td><td>8.992</td><td>0.225</td></tr>
+<tr><td>3. 松湾图书馆开设旧书修补课</td><td>7.993</td><td>0.206</td></tr>
+<tr><td>4. 河畔社区试行工具共享</td><td>1.822</td><td>0.040</td></tr>
+<tr><td>5. 湖心剧场推出午间音乐会</td><td>1.841</td><td>0.039</td></tr>
+<tr><td>6. 青桐街开设流动借阅点</td><td>1.223</td><td>0.026</td></tr>
+</table></details>
+<details name="query">
+<summary>晴石公园雨水花园有什么作用？</summary>
+<small><span>事实题</span><span>BM25 召回 2 篇</span><span>TF-IDF 保留 2 篇</span></small>
+<p>相关原文摘录</p>
+<article><blockquote>晴石公园在南门新建两座雨水花园，收集步道雨水，减少路面积水。</blockquote><small>[1] 晴石公园新设雨水花园 · 2024-06-01</small></article>
+<table><tr><th>重排后的报道</th><th>BM25</th><th>余弦值</th></tr>
+<tr><td>1. 晴石公园新设雨水花园</td><td>19.543</td><td>0.437</td></tr>
+<tr><td>2. 晴石公园举办自然观察课</td><td>8.172</td><td>0.181</td></tr>
+</table></details>
+<details name="query">
+<summary>火星探测器何时抵达？</summary>
+<small><span>事实题</span><span>BM25 召回 0 篇</span><span>TF-IDF 保留 0 篇</span></small>
+<p>现有报道不足以回答这个问题。</p></details>
+<footer><small>这里只回放离线检索，未调用语言模型。可运行 newsqa.py 自由提问。</small></footer></html>
