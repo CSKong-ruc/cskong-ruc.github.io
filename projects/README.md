@@ -12,3 +12,10 @@
 [返回个人主页](https://cskong-ruc.github.io/#projects)
 
 四个项目的源码分别在上表链接的独立仓库中维护。这里托管网页演示，并保留三个课程项目的源码副本，方便通过旧链接访问。课程年份对应最初的项目时间。公开代码和示例是后续重写的版本，实验数字仅对应各自文档列出的数据与运行条件。
+
+## 摄影工具
+
+| 项目源码 | 用途 | 使用入口 |
+| --- | --- | --- |
+| [光屿修图](https://github.com/CSKong-ruc/guangyu) | 在浏览器里调光、调色和裁剪照片 | [在线修图](https://cskong-ruc.github.io/projects/guangyu/) |
+| [拾色](https://github.com/CSKong-ruc/shise) | 在 Windows 本机给黑白照片上色 | [下载完整包与查看说明](https://github.com/CSKong-ruc/shise/releases/tag/v1.0.0) |

@@ -54,11 +54,13 @@
   article .meta { font-size:13px; margin-top:16px; gap:24px }
   #projects h2 { margin-bottom:10px }
   .project-note { font:15px/1.7 var(--sans); color:var(--light); margin-bottom:27px; text-wrap:pretty }
-  #projects article+article { margin-top:26px; padding-top:25px; border-top:1px solid var(--subrule) }
+  #projects article+article, #photo article+article { margin-top:26px; padding-top:25px; border-top:1px solid var(--subrule) }
   .project-kind { color:var(--light); font:14px var(--mono); flex:none }
   .project-kind:lang(zh-CN) { font:13px var(--sans) }
   #projects h3 { text-wrap:balance }
-  #projects .meta { margin-top:11px }
+  #projects .meta, #photo .meta { margin-top:11px }
+  #photo .project-head { flex-wrap:wrap; gap:4px 14px }
+  #photo-title::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23274567' d='M1 4h4V2h6v2h4v1h1v8h-1v1H1v-1H0V5h1z'/%3E%3Cpath fill='%238ccbd6' d='M1 5h14v7H1zM6 3h4v1H6z'/%3E%3Cpath fill='%23fff3ce' d='M1 5h14v2H1zM6 5h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V7h1V6h1z'/%3E%3Cpath fill='%23274567' d='M6 6h4v1h1v4h-1v1H6v-1H5V7h1z'/%3E%3Cpath fill='%2387dff2' d='M7 7h2v1h1v2H9v1H7v-1H6V8h1z'/%3E%3Cpath fill='%23fff' d='M7 7h2v2H7z'/%3E%3Cpath fill='%23ee805a' d='M12 5h2v2h-2z'/%3E%3C/svg%3E") }
   #notes h2 { margin-bottom:15px }
   details { border-bottom:1px solid var(--subrule) }
   details:last-child { border-bottom:none }
@@ -203,7 +205,7 @@
     :root { --width:calc(100% - 36px) }
     .portrait { width:59px; margin-left:14px }
     h1 { font-size:44px }
-    nav { gap:12px }
+    nav { gap:8px; font-size:12px }
     #lang { padding:0 }
     article .meta { gap:12px; font-size:12px }
     .aside { gap:6px }
@@ -236,6 +238,7 @@
     <nav aria-label="Sections">
   <a href="#about" data-zh="关于我">About</a>
   <a href="#research" data-zh="项目">Projects</a>
+  <a href="#photo" data-zh="摄影">Photo</a>
   <a href="#notes" data-zh="笔记">Notes</a>
   <div class="preferences">
     <button type="button" id="lang" lang="zh-CN">中文</button>
@@ -327,6 +330,33 @@
       <div class="meta">
         <a href="https://github.com/CSKong-ruc/search-engine" data-zh="源码">Code</a>
         <a href="https://cskong-ruc.github.io/projects/search-engine/demo/" data-zh="试用搜索">Try a search</a>
+      </div>
+    </article>
+  </section>
+  <section id="photo" aria-labelledby="photo-title">
+    <h2 id="photo-title" data-zh="摄影工具">Photo tools</h2>
+    <article id="guangyu">
+      <div class="project-head">
+        <h3><a href="/projects/guangyu/" data-zh="光屿修图">Guangyu Photo Editor</a></h3>
+        <span class="project-kind" data-zh="浏览器">Browser</span>
+      </div>
+      <p data-zh="把照片拖进浏览器，调整曝光和色彩，裁剪构图，再对照原图查看效果。照片只在本机处理，下载单个 HTML 文件就能离线修图。">Drag a photo into the browser to adjust exposure and color, crop the frame and compare your edits with the original. Photos stay on your device. Download a single HTML file to edit offline.</p>
+      <div class="meta">
+        <a href="/projects/guangyu/" data-zh="在线修图">Open editor</a>
+        <a href="/projects/guangyu/index.html" download="guangyu.html" data-zh="下载离线版">Offline HTML</a>
+        <a href="https://github.com/CSKong-ruc/guangyu" data-zh="源码">Code</a>
+      </div>
+    </article>
+    <article id="shise">
+      <div class="project-head">
+        <h3><a href="https://github.com/CSKong-ruc/shise" data-zh="拾色 · 黑白照片上色">Shise Colorizer</a></h3>
+        <span class="project-kind">Windows x64</span>
+      </div>
+      <p data-zh="拾色用 DDColor 在本机为黑白照片上色。拖动分隔线对比原片，微调色温和色彩强度，也可以批量导出。颜色由模型推测，未必与拍摄时一致。">Shise uses DDColor to colorize black-and-white photos offline. Slide the divider to compare, fine-tune warmth and intensity, or export a batch. The model estimates colors, so they may differ from the original scene.</p>
+      <div class="meta">
+        <a href="https://github.com/CSKong-ruc/shise/releases/download/v1.0.0/Shise-Windows-x64.zip" data-zh="下载完整包（124 MiB）">Download ZIP (124 MiB)</a>
+        <a href="https://github.com/CSKong-ruc/shise/releases/tag/v1.0.0" data-zh="版本说明">Release notes</a>
+        <a href="https://github.com/CSKong-ruc/shise" data-zh="源码">Code</a>
       </div>
     </article>
   </section>
